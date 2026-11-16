@@ -1050,6 +1050,15 @@ function priceDist(w, tierId){ return Math.abs(w.price - TIER_TARGET_PRICE[tierI
 
 /* 2026-10-26: 조건(음식·타입·취향 단계·가격대)이 똑같이 맞는 와인끼리는 매번 무작위로 골라
    모든 와인이 돌아가며 추천되게 한다. 값은 0~999 사이라 취향 단계·가격대 우선순위를 절대 넘지 않는다. */
+/* 2026-11-16: 이미 본 와인은 빼고 보여주기.
+   같은 손님(같은 페이지 접속)이 다시 고르면, 조건(음식·타입·취향 단계·가격대)이 똑같이 맞는
+   다른 와인이 있을 때 앞에서 보여준 와인을 뒤로 미룬다. 취향 단계·가격대 우선순위는 절대 넘지 않으며,
+   다른 후보가 없으면 본 와인도 그대로 다시 나온다. 새로고침하거나 QR을 다시 찍으면 초기화된다. */
+const SEEN_WINES = new Set();
+function wineKey(w){ return w.name + '|' + w.type; }
+function seenPenalty(w){ return SEEN_WINES.has(wineKey(w)) ? 1 : 0; }
+function markSeen(wines){ wines.forEach(w=> SEEN_WINES.add(wineKey(w))); }
+
 function makeTieBreaker(pool){
   const m = new Map();
   pool.forEach(w=> m.set(w, Math.random()*999));
@@ -1112,22 +1121,24 @@ function findQuickMatches(){
   const costFn = (w, tierId)=>{
     const exact = (w.priceTier === tierId) ? 0 : 1;
     const fort = (fortifiedLast && w.type === FORTIFIED_TYPE_SWEETNESS.type && w.sweetness === FORTIFIED_TYPE_SWEETNESS.sweetness) ? 1 : 0;
-    return fort*100000000 + exact*1000000 + (exact===0 ? rnd.get(w) : priceDist(w, tierId));
+    // 순서: 포트 뒤로 > 가격대 정확도 > 이미 본 와인 뒤로 > 무작위(가격대 일치) 또는 가까운 가격(완화)
+    return fort*10000000000 + exact*100000000 + seenPenalty(w)*1000000 + (exact===0 ? rnd.get(w) : priceDist(w, tierId));
   };
   const matchResult = solveAssignment(pool, costFn);
 
   const wines = [];
   const statuses = [];
+  const slotTiers = [];
   let anyEmpty = false;
   PRICE_TIERS.forEach(t=>{
     const r = matchResult[t.id];
     if(r.status === 'NO_MATCH'){ anyEmpty = true; }
-    else { wines.push(r.wine); statuses.push(r.status); }
+    else { wines.push(r.wine); statuses.push(r.status); slotTiers.push(t.id); }
   });
 
   let note = '';
   if(anyEmpty) note = '이 가격대에는 현재 준비된 와인이 없어요.';
-  return {wines, statuses, note};
+  return {wines, statuses, note, slotTiers};
 }
 
 /* ---------- 2차(최종) 추천: foodTag + type은 절대 완화하지 않는 하드 조건
@@ -1185,13 +1196,15 @@ function findMatches(){
     const stage = tasteStageRank(w);          // 1순위: 취향 단계 (낮을수록 좋음)
     const exact = (w.priceTier === tierId) ? 0 : 1; // 2순위: 가격 정확도
     // 3순위: 가격대가 맞는 와인끼리는 무작위(돌아가며 노출), 가격대를 완화할 때만 가장 가까운 가격
-    return stage*1000000000 + exact*1000000 + (exact===0 ? rnd.get(w) : priceDist(w, tierId));
+    // 4순위: 이미 본 와인은 같은 조건 안에서만 뒤로 미룸 (취향 단계·가격대보다 항상 아래)
+    return stage*10000000000 + exact*100000000 + seenPenalty(w)*1000000 + (exact===0 ? rnd.get(w) : priceDist(w, tierId));
   };
   const matchResult = solveAssignment(pool, costFn);
 
   const wines = [];
   const statuses = [];
   const tasteInfos = [];
+  const slotTiers = [];
   let anyEmpty = false, anyRelaxed = false;
   PRICE_TIERS.forEach(t=>{
     const r = matchResult[t.id];
@@ -1199,6 +1212,7 @@ function findMatches(){
     else {
       wines.push(r.wine);
       statuses.push(r.status);
+      slotTiers.push(t.id);
       tasteInfos.push({stage: tasteStageRank(r.wine), details: tasteMismatchDetails(r.wine)});
       if(r.status === 'PRICE_RELAXED_MATCH') anyRelaxed = true;
     }
@@ -1206,8 +1220,8 @@ function findMatches(){
 
   let note = '';
   if(anyEmpty) note = '선택하신 조건에 맞는 와인이 일부 가격대엔 아직 없어요. 직원에게 문의해주시면 더 찾아드릴게요.';
-  else if(anyRelaxed) note = '꼭 맞는 가격대의 와인이 없어 가까운 가격대의 와인으로 채웠어요. (음식·타입은 선택하신 조건 그대로예요)';
-  return {wines, statuses, tasteInfos, note};
+  else if(anyRelaxed) note = '일부 가격대에는 조건에 더 잘 맞는 와인이 없어, 다른 가격대 와인으로 채웠어요. (음식·타입은 선택하신 조건 그대로예요)';
+  return {wines, statuses, tasteInfos, note, slotTiers};
 }
 
 function getFoodChipLabel(){
@@ -1230,7 +1244,7 @@ function formatWon(n){
   return n.toLocaleString('ko-KR') + '원';
 }
 
-function renderWineCards(container, wines, statuses, tasteInfos){
+function renderWineCards(container, wines, statuses, tasteInfos, slotTiers){
   container.innerHTML = '';
   if(wines.length === 0){
     container.innerHTML = '<p class="hint" style="text-align:center;">아직 등록된 와인이 부족해요. 직원에게 문의해주세요!</p>';
@@ -1243,16 +1257,21 @@ function renderWineCards(container, wines, statuses, tasteInfos){
     const priceLabel = (PRICE_TIERS.find(t=>t.id===w.priceTier)||{}).label || '';
     const isRelaxed = statuses && statuses[i] === 'PRICE_RELAXED_MATCH';
     const ti = tasteInfos ? tasteInfos[i] : null;
+    // 2026-11-16: 손님은 가격대를 고르지 않으므로 '원하신 가격대' 대신 이 칸의 가격대를 직접 말한다
+    const slotLabel = (slotTiers && slotTiers[i]) ? ((PRICE_TIERS.find(t=>t.id===slotTiers[i])||{}).label || '이 가격대') : '이 가격대';
+    const relaxedText = (ti && ti.stage)
+      ? '이 조건에 더 잘 맞는 '+slotLabel+' 와인이 없어 다른 가격대에서 골랐어요.'
+      : '이 조건엔 '+slotLabel+' 와인이 없어 다른 가격대에서 골랐어요.';
 
     let noteHtml = '';
     if(ti && ti.stage === 5){
       // 음식·타입은 맞지만 취향(당도/산미/바디) 전부 불일치 + 긍정적인 문구, 가격 완화 시 한 문장으로 통합
       const text = isRelaxed
-        ? '취향과 다른 스타일이지만 음식과 잘 어울려요. 원하신 가격대에 가까운 와인으로 골라봤어요.'
+        ? '취향과 다른 스타일이지만 음식과 잘 어울려요. ' + relaxedText
         : '취향과 다른 스타일이지만 음식과 잘 어울려요.';
       noteHtml += '<p class="wine-relaxed-note">'+text+'</p>';
     } else if(isRelaxed){
-      noteHtml += '<p class="wine-relaxed-note">원하신 가격대에 맞는 와인이 없어 가까운 가격대에서 골라봤어요.</p>';
+      noteHtml += '<p class="wine-relaxed-note">'+relaxedText+'</p>';
     }
     if(ti && ti.details && ti.details.length > 0){
       noteHtml += '<ul class="wine-taste-detail">' + ti.details.map(d=>'<li>'+d+'</li>').join('') + '</ul>';
@@ -1279,8 +1298,9 @@ function showQuickResult(){
   document.getElementById('quickChips').innerHTML =
     '<span class="chip">'+getFoodChipLabel()+'</span><span class="chip">'+typeLabel+'</span>';
 
-  const {wines, statuses, note} = findQuickMatches();
-  renderWineCards(document.getElementById('quickResultList'), wines, statuses);
+  const {wines, statuses, note, slotTiers} = findQuickMatches();
+  renderWineCards(document.getElementById('quickResultList'), wines, statuses, null, slotTiers);
+  markSeen(wines);
 
   const fbEl = document.getElementById('quickFallbackNote');
   if(note){ fbEl.textContent = note; fbEl.style.display = 'block'; }
@@ -1314,12 +1334,13 @@ function showResult(){
   if(state.sweetness) chips.push(SWEET_OPTIONS.find(s=>s.id===state.sweetness).label.replace('\n',' '));
   document.getElementById('choiceChips').innerHTML = chips.map(c=>'<span class="chip">'+c+'</span>').join('');
 
-  const {wines, statuses, tasteInfos, note} = findMatches();
+  const {wines, statuses, tasteInfos, note, slotTiers} = findMatches();
   const noteEl = document.getElementById('fallbackNote');
   if(note){ noteEl.textContent = note; noteEl.style.display = 'block'; }
   else { noteEl.style.display = 'none'; }
 
-  renderWineCards(document.getElementById('resultList'), wines, statuses, tasteInfos);
+  renderWineCards(document.getElementById('resultList'), wines, statuses, tasteInfos, slotTiers);
+  markSeen(wines);
 
   const whyEl = document.getElementById('resultWhyNote');
   const why = TYPE_EXCLUSION_NOTES[state.foodTag];
