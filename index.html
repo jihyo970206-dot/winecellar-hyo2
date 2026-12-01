@@ -28,6 +28,8 @@
     color:var(--text-primary);
     font-family:'Pretendard','Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     letter-spacing:-0.01em;
+    word-break:keep-all;
+    overflow-wrap:break-word;
     min-height:100vh;
     display:flex;
     justify-content:center;
@@ -319,6 +321,24 @@
     transition:opacity 0.2s ease;
   }
   .detail-btn:hover{ opacity:0.9; }
+  /* 2026-12-01: 1차 추천 화면에서 '내 취향으로 더 골라보기'를 화면 하단에 항상 보이게 고정 */
+  .detail-sticky{
+    position:fixed; left:0; right:0; bottom:0; z-index:50;
+    display:none; justify-content:center;
+    padding:22px 1.5rem calc(14px + env(safe-area-inset-bottom));
+    background:linear-gradient(to bottom, rgba(247,245,240,0), var(--bg) 38%);
+    pointer-events:none;
+  }
+  .detail-sticky.show{ display:flex; animation:stickyUp 0.35s ease; }
+  .detail-sticky .detail-btn{
+    max-width:382px; margin-top:0; height:auto; padding:11px 12px 10px;
+    pointer-events:auto;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    box-shadow:0 6px 18px rgba(107,38,51,0.30);
+  }
+  .detail-btn .detail-sub{ font-size:11.5px; font-weight:500; opacity:0.85; }
+  body.sticky-on .page{ padding-bottom:130px; }
+  @keyframes stickyUp{ from{ transform:translateY(100%); opacity:0; } to{ transform:none; opacity:1; } }
 
   /* ---------- 옵션 버튼: 영문 eyebrow / 2단 설명(바디감) ---------- */
   .opt-eyebrow{
@@ -408,7 +428,7 @@
   </div>
 
   <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-  <p class="progress-label" id="progressLabel">01 / 05</p>
+  <p class="progress-label" id="progressLabel">01 / 03</p>
   </div>
 
   <div class="card">
@@ -446,7 +466,6 @@
       <p class="fallback-note" id="quickFallbackNote" style="display:none;"></p>
       <div id="quickResultList"></div>
       <div class="why-note" id="quickWhyNote" style="display:none;"></div>
-      <button class="detail-btn" onclick="goToDetailFlow()">내 취향으로 더 골라보기</button>
       <button class="ghost-btn" onclick="restart()">처음부터 다시 선택하기</button>
     </div>
 
@@ -494,6 +513,10 @@
     </div>
 
   </div>
+</div>
+
+<div class="detail-sticky" id="detailSticky">
+  <button class="detail-btn" onclick="goToDetailFlow()">내 취향으로 더 골라보기<span class="detail-sub" id="detailSub">당도·산미·바디 3가지만 답하면 더 정확해져요</span></button>
 </div>
 
 <script>
@@ -556,9 +579,25 @@ const FOOD_TYPE_RESTRICTIONS = {
 /* 튀김류는 더 이상 스파클링으로 고정하지 않음 - 전체 타입 선택 가능하되, 스파클링을 '추천' 배지로 우선 노출 */
 const FOOD_TYPE_PRIORITY = { fried: 'sparkling' };
 
+/* 2026-12-01: 스파클링 로제는 '로제' 버튼에서도 함께 보여준다 (분홍빛 와인이면 손님이 기대하는 로제가 맞음).
+   빌라 욜란다 모스카토 로제는 샤르마 방식 스파클링이라 '스파클링' 버튼에서도 함께 보여준다.
+   카드에는 둘 다 '스파클링 로제'로 표기한다. */
+const ALSO_ROSE = new Set(['그랑꾸베 1531 브룻 로제','모엣 샹동 로제 (알병)','모엣 샹동 로제 EOY (케이스)','뵈브 클리코 로제']);
+const ALSO_SPARKLING = new Set(['빌라 욜란다 모스카토 로제']);
+function isSparklingRose(w){ return ALSO_ROSE.has(w.name) || ALSO_SPARKLING.has(w.name); }
+function typeMatches(w, typeId){
+  return w.type === typeId
+    || (typeId === 'rose' && ALSO_ROSE.has(w.name))
+    || (typeId === 'sparkling' && ALSO_SPARKLING.has(w.name));
+}
+/* 로제는 매장 보유 종류가 적어, 그 음식에 맞는 로제가 3병 미만이면 로제 버튼을 숨긴다
+   (흰살 생선 · 디저트 · 단치즈). 다른 타입은 그대로 둔다. */
+const MIN_ROSE_FOR_BUTTON = 3;
 function getTypeOptionsForFood(foodTag){
   const allowed = FOOD_TYPE_RESTRICTIONS[foodTag];
   let list = allowed ? TYPE_OPTIONS.filter(t=> allowed.includes(t.id)) : TYPE_OPTIONS.slice();
+  const roseCount = WINES.filter(w=> typeMatches(w,'rose') && w.foodTags.includes(foodTag)).length;
+  if(roseCount < MIN_ROSE_FOR_BUTTON) list = list.filter(t=> t.id !== 'rose');
   const pref = FOOD_TYPE_PRIORITY[foodTag];
   if(pref){
     list = list.slice().sort((a,b)=> (a.id===pref?0:1) - (b.id===pref?0:1));
@@ -933,19 +972,44 @@ function setGlass(percent, color){
 function showStep(id){
   document.querySelectorAll('.step').forEach(s=> s.classList.remove('active'));
   document.getElementById('step-'+id).classList.add('active');
+  /* 1차 추천 화면에서만 하단 고정 버튼 노출 */
+  const stickyOn = (id === 'quick');
+  document.getElementById('detailSticky').classList.toggle('show', stickyOn);
+  document.body.classList.toggle('sticky-on', stickyOn);
+  if(stickyOn){
+    document.getElementById('detailSub').textContent = (state.foodTag === 'dessert')
+      ? '바디감 1가지만 답하면 더 정확해져요'
+      : '당도·산미·바디 3가지만 답하면 더 정확해져요';
+  }
 }
 
 /* 'fortified'는 곁가지 안내창이라 진행률 계산에서 제외 */
 function pad2(n){ return n<10 ? '0'+n : ''+n; }
 
+/* 2026-12-01: 진행 표시를 두 구간으로 나눔.
+   ① 1차 추천까지: 음식(세부 종류 화면 포함) 01 → 타입 02 → 1차 추천 03, 항상 '/ 03'으로 고정
+   ② 취향 문항: '취향 01 / 03' (디저트는 바디감만 묻기 때문에 '취향 01 / 01')
+   진행 바는 숫자와 같게 구간별로 채우고(03 / 03 = 가득), 와인잔은 전체 흐름 기준으로 끊김 없이 채움 (1차 추천 = 50%) */
+const PHASE1_STEP = {food:1, foodSub:1, foodSubSub:1, type:2, quick:3};
 function updateProgress(){
-  const countable = flowSteps.filter(s=> s!=='result' && s!=='fortified');
-  const total = countable.length;
-  const idx = countable.indexOf(flowSteps[stepIndex]);
-  const shown = Math.max(1, Math.min(idx+1, total));
-  document.getElementById('progressLabel').textContent = pad2(shown) + ' / ' + pad2(total);
-  document.getElementById('progressFill').style.width = ((shown/total)*100) + '%';
-  setGlass((shown/total)*100, state.type ? TYPE_OPTIONS.find(t=>t.id===state.type).color : NEUTRAL_WINE);
+  const cur = flowSteps[stepIndex];
+  let label, percent, barPercent;
+  if(cur in PHASE1_STEP){
+    const n = PHASE1_STEP[cur];
+    label = pad2(n) + ' / 03';
+    percent = (n/3) * 50;
+    barPercent = (n/3) * 100;
+  } else {
+    const detail = flowSteps.slice(flowSteps.indexOf('quick')+1).filter(s=> s!=='result' && s!=='fortified');
+    const m = Math.max(1, detail.length);
+    const n = Math.max(1, Math.min(detail.indexOf(cur)+1, m));
+    label = '취향 ' + pad2(n) + ' / ' + pad2(m);
+    percent = 50 + (n/m) * 50;
+    barPercent = (n/m) * 100;
+  }
+  document.getElementById('progressLabel').textContent = label;
+  document.getElementById('progressFill').style.width = barPercent + '%';
+  setGlass(percent, state.type ? TYPE_OPTIONS.find(t=>t.id===state.type).color : NEUTRAL_WINE);
 }
 
 function goTo(stepName){
@@ -972,7 +1036,8 @@ const TYPE_REASON_LINES = {
   whitefish: '생선 요리에는 비린 맛을 줄여주는 화이트·스파클링 위주로 보여드려요.',
   shellfish: '해산물 요리에는 비린 맛을 줄여주는 화이트·스파클링 위주로 보여드려요.',
   spicy:     '매운 음식에는 화끈거림을 덜어주는 부드러운 와인 위주로 보여드려요.',
-  fried:     '튀김에는 기포와 산도가 기름진 맛을 잡아주는 스파클링을 특히 추천해요.'
+  fried:     '튀김에는 기포와 산도가 기름진 맛을 잡아주는 스파클링을 특히 추천해요.',
+  dessert:   '디저트에는 디저트만큼 달콤한 와인이 잘 어울려요. 달콤한 와인 위주로 보여드려요.'
 };
 function proceedFromFoodTag(tagId){
   state.foodTag = tagId;
@@ -1111,7 +1176,7 @@ function solveAssignment(pool, costFn){
    3개 가격대를 동시에 최적배정하므로, 같은 와인이 두 가격대에 중복 배정되지 않는다.
    foodTag/type 자체를 만족하는 와인이 아예 없으면 NO_MATCH로 비워둔다. ---------- */
 function findQuickMatches(){
-  const hardFilter = w=> w.type === state.type && (!state.foodTag || w.foodTags.includes(state.foodTag));
+  const hardFilter = w=> typeMatches(w, state.type) && (!state.foodTag || w.foodTags.includes(state.foodTag));
   const pool = WINES.filter(hardFilter);
   const rnd = makeTieBreaker(pool);
   /* 2026-10-30: 1차 추천은 취향을 묻기 전이므로, 디저트·치즈가 아닌 음식에서는
@@ -1189,7 +1254,7 @@ function tasteMismatchDetails(w){
 }
 
 function findMatches(){
-  const hardFilter = w=> w.type === state.type && (!state.foodTag || w.foodTags.includes(state.foodTag));
+  const hardFilter = w=> typeMatches(w, state.type) && (!state.foodTag || w.foodTags.includes(state.foodTag));
   const pool = WINES.filter(hardFilter);
   const rnd = makeTieBreaker(pool);
   const costFn = (w, tierId)=>{
@@ -1253,7 +1318,7 @@ function renderWineCards(container, wines, statuses, tasteInfos, slotTiers){
   wines.forEach((w, i)=>{
     const card = document.createElement('div');
     card.className = i===0 ? 'wine-card featured' : 'wine-card';
-    const typeLabel = (TYPE_OPTIONS.find(t=>t.id===w.type)||{}).label || '';
+    const typeLabel = isSparklingRose(w) ? '스파클링 로제' : ((TYPE_OPTIONS.find(t=>t.id===w.type)||{}).label || '');
     const priceLabel = (PRICE_TIERS.find(t=>t.id===w.priceTier)||{}).label || '';
     const isRelaxed = statuses && statuses[i] === 'PRICE_RELAXED_MATCH';
     const ti = tasteInfos ? tasteInfos[i] : null;
