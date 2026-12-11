@@ -337,7 +337,11 @@
     box-shadow:0 6px 18px rgba(107,38,51,0.30);
   }
   .detail-btn .detail-sub{ font-size:11.5px; font-weight:500; opacity:0.85; }
+  .detail-sticky .sticky-stack{ width:100%; max-width:382px; display:flex; flex-direction:column; gap:8px; pointer-events:auto; }
+  .detail-sticky .sticky-stack .detail-btn{ max-width:none; }
+  .detail-sticky .detail-btn.secondary{ background:#FFFFFF; color:var(--accent); border:1.5px solid var(--accent); box-shadow:0 4px 12px rgba(107,38,51,0.14); padding:10px 12px; }
   body.sticky-on .page{ padding-bottom:130px; }
+  body.sticky-on.sticky-two .page{ padding-bottom:190px; }
   @keyframes stickyUp{ from{ transform:translateY(100%); opacity:0; } to{ transform:none; opacity:1; } }
 
   /* ---------- 옵션 버튼: 영문 eyebrow / 2단 설명(바디감) ---------- */
@@ -469,6 +473,16 @@
       <button class="ghost-btn" onclick="restart()">처음부터 다시 선택하기</button>
     </div>
 
+    <div class="step" id="step-more">
+      <span class="back-link" onclick="goBack()">← 다시 고르기</span>
+      <p class="question" style="text-align:center;">이런 와인도 있어요</p>
+      <p class="hint" style="text-align:center;">같은 음식·타입에서 다른 와인을 골랐어요.</p>
+      <div class="choice-chips" id="moreChips"></div>
+      <p class="fallback-note" id="moreFallbackNote" style="display:none;"></p>
+      <div id="moreResultList"></div>
+      <button class="ghost-btn" onclick="restart()">처음부터 다시 선택하기</button>
+    </div>
+
     <div class="step" id="step-sweet">
       <span class="back-link" onclick="goBack()">← 다시 고르기</span>
       <p class="question">당도(단맛)는<br>어느 쪽이 편하세요?</p>
@@ -516,7 +530,10 @@
 </div>
 
 <div class="detail-sticky" id="detailSticky">
-  <button class="detail-btn" onclick="goToDetailFlow()">내 취향으로 더 골라보기<span class="detail-sub" id="detailSub">당도·산미·바디 3가지만 답하면 더 정확해져요</span></button>
+  <div class="sticky-stack">
+    <button class="detail-btn" id="stickyMoreBtn" onclick="showMoreResult()" style="display:none;"><span>이 음식과 잘 어울리는 와인 3병을 더 추천해드릴까요?</span></button>
+    <button class="detail-btn" id="detailStickyBtn" onclick="goToDetailFlow()"><span id="detailTitle">내 취향으로 더 골라보기</span><span class="detail-sub" id="detailSub">당도·산미·바디 3가지만 답하면 더 정확해져요</span></button>
+  </div>
 </div>
 
 <script>
@@ -582,7 +599,8 @@ const FOOD_TYPE_PRIORITY = { fried: 'sparkling' };
 /* 2026-12-01: 스파클링 로제는 '로제' 버튼에서도 함께 보여준다 (분홍빛 와인이면 손님이 기대하는 로제가 맞음).
    빌라 욜란다 모스카토 로제는 샤르마 방식 스파클링이라 '스파클링' 버튼에서도 함께 보여준다.
    카드에는 둘 다 '스파클링 로제'로 표기한다. */
-const ALSO_ROSE = new Set(['그랑꾸베 1531 브룻 로제','모엣 샹동 로제 (알병)','모엣 샹동 로제 EOY (케이스)','뵈브 클리코 로제']);
+const ALSO_ROSE = new Set(['그랑꾸베 1531 브룻 로제','모엣 샹동 로제 (알병)','모엣 샹동 로제 EOY (케이스)','뵈브 클리코 로제',
+  '찰스 하이직 로제 리저브','샴페인 드라피에 로제 브륏','도멘 알리망 로그네 크레망 브륏 로제']);
 const ALSO_SPARKLING = new Set(['빌라 욜란다 모스카토 로제']);
 function isSparklingRose(w){ return ALSO_ROSE.has(w.name) || ALSO_SPARKLING.has(w.name); }
 function typeMatches(w, typeId){
@@ -637,6 +655,19 @@ const PRICE_TIERS = [
        '누락'으로 오인해 임의로 복원하지 말 것.
    ============================================================ */
 const WINES = [
+  /* 2026-12-10 추가: '3병 더 추천받기'용 보강 와인 (테이스팅 노트·가격·가격대 칸: 매장 지정, 바디·산미·당도: 노트와 같은 스타일 기존 와인 기준) */
+  {name:'록 드 라베이 플로리앙 몰레 상세르 블랑', importer:'', price:59900, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','shellfish'], desc:'레몬 제스트 뉘앙스와 미네랄리티, 생연어·참치 사시미와 잘 어울림', image:''},
+  {name:'사무엘 빌로 샤블리 22', importer:'', price:95000, priceTier:'high', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'100% 스테인리스 스틸 양조, 풋사과·서양배의 산뜻함과 미네랄리티, 브리오슈 뉘앙스', image:'images/wine_282.png'},
+  {name:'샴페인 브리스 에리타쥬 브륏', importer:'', price:98000, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork'], desc:'피노누아 80% 블렌딩, 구운 사과와 산뜻한 산미로 돼지고기와 특히 좋음', image:'images/wine_284.png'},
+  {name:'도멘 알리망 로그네 크레망 브륏 로제', importer:'', price:38900, priceTier:'mid', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','lamb'], desc:'피노누아 100%, 팽팽한 산도와 깔끔한 미네랄 피니쉬, 삼겹살·수육·로스트램과 잘 어울림', image:'images/wine_286.png'},
+  {name:'브리스데일 스파클링 쉬라즈', importer:'', price:29900, priceTier:'low', type:'sparkling', body:'full', acidity:'medium', sweetness:'dry', foodTags:['beef','lamb'], desc:'기분 좋은 탄닌의 묵직한 레드 스파클링, 양념 소고기와 특히 잘 어울림', image:'images/wine_290.png'},
+  {name:'볼렝저 스페셜 뀌베 브뤼 NV', importer:'', price:135000, priceTier:'high', type:'sparkling', body:'full', acidity:'high', sweetness:'dry', foodTags:['beef','lamb'], desc:'묵직하고 크리미한 질감, 호두 풍미와 단단한 구조감으로 육류와 잘 어울림', image:'images/wine_289.png'},
+  {name:'멈 그랑 꼬르동', importer:'', price:69000, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['lamb'], desc:'피노누아 45% 블렌딩, 백도·살구 뉘앙스와 산뜻한 산미, 바닐라 아로마의 에너제틱한 스타일', image:'images/wine_288.png'},
+  {name:'파이퍼 하이직 뀌베 브뤼', importer:'', price:84900, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['lamb'], desc:'서양배·풋사과의 산뜻한 아로마와 아몬드 풍미 (JS91 · WS90)', image:''},
+  {name:'라 리오하 알타 비냐 아르단자 리제르바 19', importer:'', price:82000, priceTier:'high', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['cheese_salty'], desc:'체리·자두의 깊은 아로마와 바닐라 터치, 스페인 현지에서 인기 있는 리제르바 (JS94 · RP93)', image:'images/wine_287.png'},
+  {name:'엔조 빈센조 아마로네 델라 발폴리첼라', importer:'', price:75000, priceTier:'high', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['cheese_salty'], desc:'반건조 포도로 만드는 아파시멘토 기법, 농축된 무화과·블랙체리와 다크초콜릿 피니쉬 (Luca Maroni 95)', image:''},
+  {name:'찰스 하이직 로제 리저브', importer:'', price:129000, priceTier:'high', type:'sparkling', body:'full', acidity:'high', sweetness:'dry', foodTags:['cheese_salty'], desc:'라즈베리·자두·석류의 부드러운 아로마와 페이스트리·시나몬의 고소한 팔렛 (Decanter95 · JS93)', image:''},
+  {name:'샴페인 드라피에 로제 브륏', importer:'', price:92000, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['cheese_salty'], desc:'피노누아 100%, 산딸기·감귤 제스트의 은은한 아로마로 치즈만 곁들여도 깔끔함 (JS92 · WS90)', image:'images/wine_283.png'},
   {name:'조이아 카베르네 소비뇽', importer:'에노테카', price:22500, priceTier:'low', type:'non_alcohol', body:'light', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb','cheese_salty'], desc:'논알콜 레드, 카베르네 소비뇽 스타일', image:'images/wine_246.png'},
   {name:'자카니니 트랄체토 디 알콜 로쏘', importer:'지에프비노', price:29500, priceTier:'low', type:'non_alcohol', body:'medium', acidity:'medium', sweetness:'medium', foodTags:['pork','beef','redfish','shellfish'], desc:'논알콜 레드', image:'images/wine_208.png'},
   {name:'비냐 꼬소스 가르나차 쉬라', importer:'한산더블유앤비', price:15000, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','beef'], desc:'가르나차+쉬라 블렌드, 균형잡힌 미디엄 바디', image:'images/wine_254.png'},
@@ -645,7 +676,7 @@ const WINES = [
   {name:'라 펠리시다드 프리미엄 쿠파주', importer:'비노파라다이스', price:15000, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','whitefish','fried','cheese_salty'], desc:'카베르네 소비뇽+쉬라 블렌드, 산미와 타닌의 밸런스', image:'images/wine_132.png'},
   {name:'발디비에소 메를로', importer:'이지와인', price:15000, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','beef'], desc:'메를로, 부드러운 미디엄 바디', image:'images/wine_232.png'},
   {name:'엘레베 피노누아', importer:'에노테카', price:18900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아, 가벼운 산미와 붉은 과일향', image:'images/wine_043.png'},
-  {name:'레 자르젤리에르 피노누아', importer:'비케이트레이딩', price:19900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아, 라이트바디', image:''},
+  {name:'레 자르젤리에르 피노누아', importer:'비케이트레이딩', price:19900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아, 라이트바디', image:'images/wine_285.png'},
   {name:'에보디아', importer:'동원와인', price:19900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','beef'], desc:'100% 가르나차, 스페인 칼라타유드 지역 미디엄 바디', image:'images/wine_165.png'},
   {name:'이터 피노누아', importer:'나라셀라', price:19900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아, 라이트바디', image:'images/wine_151.png'},
   {name:'폰텔라 끼안티', importer:'트렌드인터내셔날', price:19900, priceTier:'low', type:'red', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','beef'], desc:'산지오베제 기반 끼안티, 미디엄 바디', image:'images/wine_130.png'},
@@ -774,7 +805,7 @@ const WINES = [
   {name:'어썸제주 소비뇽블랑', importer:'동원와인', price:22500, priceTier:'low', type:'white', body:'light', acidity:'low', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_066.png'},
   {name:'러시안 잭 소비뇽블랑', importer:'비노파라다이스', price:22900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_171.png'},
   {name:'머드 하우스 소비뇽 블랑', importer:'하이트진로', price:22900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_029.png'},
-  {name:'록 드 라베이 플로리앙 몰레 소비뇽 블랑', importer:'비노파라다이스', price:23900, priceTier:'low', type:'white', body:'light', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_224.png'},
+  {name:'록 드 라베이 플로리앙 몰레 소비뇽 블랑', importer:'비노파라다이스', price:23900, priceTier:'low', type:'white', body:'light', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_291.png'},
   {name:'부 샤르무와 샤도네이', importer:'케이셀라', price:24500, priceTier:'low', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'샤르도네', image:'images/wine_097.png'},
   {name:'프리츠 짐머 리슬링', importer:'나라셀라', price:24500, priceTier:'low', type:'white', body:'light', acidity:'medium', sweetness:'medium', foodTags:['whitefish','spicy'], desc:'독일 모젤 리슬링, 살짝 단맛이 도는 오프드라이 스타일', image:'images/wine_024.png'},
   {name:'홀라쇼 쇼비뇽 블랑', importer:'밀레짐와인', price:24900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_259.png'},
@@ -818,7 +849,7 @@ const WINES = [
   {name:'루이자도 샤블리', importer:'신세계엘앤비', price:55000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','spicy'], desc:'샤블리', image:'images/wine_109.png'},
   {name:'가르니에르 앤 피스 샤블리', importer:'비노에이치', price:56000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'샤블리', image:'images/wine_217.png'},
   {name:'쿠르토 미슐레 샤블리', importer:'에노테카-불곤', price:64000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'샤블리', image:'images/wine_175.png'},
-  {name:'텍스트북 샤도네이', importer:'씨에스알', price:65000, priceTier:'mid', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'샤르도네', image:'images/wine_134.png'},
+  {name:'텍스트북 샤도네이', importer:'씨에스알', price:65000, priceTier:'mid', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'바닐라·크림의 묵직한 질감과 부드러운 산도, 브리오슈 아로마', image:'images/wine_134.png'},
   {name:'롬바우어 카네로스 샤도네이 23', importer:'와인투유', price:89000, priceTier:'mid', type:'white', body:'full', acidity:'medium', sweetness:'dry', foodTags:['beef','whitefish','shellfish','fried'], desc:'카네로스 샤르도네이, 진한 오크 풍미의 풀바디', image:'images/wine_184.png'},
   {name:'고뜨홍 샤블리 쁘리미에 끄루 보꾸팡', importer:'루뱅쿱', price:89000, priceTier:'mid', type:'white', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','whitefish','shellfish'], desc:'샤블리 프리미에 크뤼', image:'images/wine_090.png'},
   {name:'올리비에 르플레브 부르고뉴 레 세티 21', importer:'빈티지-불곤', price:95000, priceTier:'high', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'부르고뉴 샤르도네', image:'images/wine_052.png'},
@@ -827,7 +858,7 @@ const WINES = [
   {name:'솔라라 로제', importer:'비니더스코리아', price:18500, priceTier:'low', type:'rose', body:'light', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb','shellfish','fried','cheese_salty'], desc:'드라이 로제, 산뜻한 여름 와인', image:'images/wine_100.png'},
   {name:'펜리 에코 스파클링 피노누아', importer:'비케이트레이딩', price:20000, priceTier:'low', type:'sparkling', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['beef','redfish','fried'], desc:'호주 쿠나와라 피노누아 100% 스파클링 레드. 오크 뉘앙스에 낮은 타닌, 붉은 육류·바비큐·연어와 잘 어울림', image:'images/wine_085.png'},
   {name:'그랑꾸베 1531 브룻 로제', importer:'이지와인', price:31900, priceTier:'low', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['lamb','shellfish','fried','spicy'], desc:'리무 크레망 브뤼 로제', image:'images/wine_252.png'},
-  {name:'모엣 샹동 로제 (알병)', importer:'엠에이치', price:79000, priceTier:'mid', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['shellfish','fried','spicy','cheese_salty'], desc:'모엣샹동 로제 브뤼', image:'images/wine_211.png'},
+  {name:'모엣 샹동 로제 (알병)', importer:'엠에이치', price:79000, priceTier:'mid', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['beef','shellfish','fried','spicy','cheese_salty'], desc:'피노누아 40~50% 블렌딩, 화사하면서도 은은한 장미·스파이스 뉘앙스', image:'images/wine_211.png'},
   {name:'모엣 샹동 로제 EOY (케이스)', importer:'엠에이치', price:83000, priceTier:'mid', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['shellfish','fried','spicy','cheese_salty'], desc:'모엣샹동 로제 브뤼', image:'images/wine_215.png'},
   {name:'뵈브 클리코 로제', importer:'엠에이치', price:89900, priceTier:'mid', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','shellfish','fried','spicy','cheese_salty'], desc:'뵈브 클리코 로제 브뤼', image:'images/wine_011.png'},
   {name:'라 펠리시다드 블랑 드 누아 보발', importer:'비노파라다이스', price:15000, priceTier:'low', type:'white', body:'light', acidity:'medium', sweetness:'dry', foodTags:['shellfish','fried'], desc:'보발 품종으로 만든 블랑 드 누아 스타일', image:'images/wine_105.png'},
@@ -907,7 +938,7 @@ const WINES = [
   {name:'샤또 레이몽 라퐁 03', importer:'신세계', price:135000, priceTier:'high', type:'white', body:'full', acidity:'low', sweetness:'sweet', foodTags:['dessert','cheese_mild'], desc:'기분 좋은 단맛에 감귤향 같은 향, 말린 살구, 꿀, 오렌지껍질', image:'images/wine_275.png'},
   {name:'르 메닐 브룻 샴페인 그랑끄루 블랑 드 블랑 NV', importer:'루뱅쿱', price:99000, priceTier:'high', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','fried','cheese_salty'], desc:'균형 잡힌 산도와 구운 헤이즐넛, 숙성된 과일의 향이 조화를 이루어 복합적인 맛', image:'images/wine_269.png'},
   {name:'미라벤토 모스카토 스푸만테', importer:'유와인', price:19900, priceTier:'low', type:'sparkling', body:'light', acidity:'high', sweetness:'sweet', foodTags:['fried','cheese_mild','cheese_salty'], desc:'달콤한 살구, 복숭아 꽃의 아로마, 상쾌하고 우아한 기포감', image:'images/wine_271.png'},
-  {name:'보히가스 리제르바 까바 세미섹', importer:'언노운와인', price:25500, priceTier:'low', type:'sparkling', body:'medium', acidity:'high', sweetness:'medium', foodTags:['redfish','whitefish','shellfish','fried','cheese_salty','cheese_mild'], desc:'사과나 배의 풍부한 과실향, 시트러스 흰꽃의 향', image:'images/wine_273.png'},
+  {name:'보히가스 리제르바 까바 세미섹', importer:'언노운와인', price:25500, priceTier:'low', type:'sparkling', body:'medium', acidity:'high', sweetness:'medium', foodTags:['pork','redfish','whitefish','shellfish','fried','cheese_salty','cheese_mild'], desc:'풋사과·서양배의 산뜻함과 비스킷 아로마, 자렐로 블렌딩이 주는 깔끔함', image:'images/wine_273.png'},
   {name:'그라함 블렌드 넘버 12', importer:'까브드뱅', price:42900, priceTier:'mid', type:'red', body:'medium', acidity:'medium', sweetness:'sweet', foodTags:['dessert','cheese_mild'], desc:'체리, 딸기, 붉은과일, 블랙체리, 섬세한 탄닌', image:'images/wine_267.png'},
   {name:'콥케 10years 올드 포트', importer:'케이엔제이', price:49900, priceTier:'mid', type:'red', body:'medium', acidity:'medium', sweetness:'sweet', foodTags:['dessert','fried','cheese_mild','cheese_salty'], desc:'구수한 견과류의 맛, 부드럽게 감싸는 카라멜과 꿀의 맛, 은은한 오크향', image:'images/wine_278.png'},
 ];
@@ -972,14 +1003,31 @@ function setGlass(percent, color){
 function showStep(id){
   document.querySelectorAll('.step').forEach(s=> s.classList.remove('active'));
   document.getElementById('step-'+id).classList.add('active');
-  /* 1차 추천 화면에서만 하단 고정 버튼 노출 */
-  const stickyOn = (id === 'quick');
+  /* 2026-12-10: 1차 추천 화면 → 하단 버튼 '3병 더 추천받기' (더 보여줄 와인이 없으면 바로 취향 추천)
+                 추가 추천 화면 → 하단 버튼 '내 취향으로 더 골라보기' */
+  const stickyOn = (id === 'quick' || id === 'more');
   document.getElementById('detailSticky').classList.toggle('show', stickyOn);
   document.body.classList.toggle('sticky-on', stickyOn);
   if(stickyOn){
-    document.getElementById('detailSub').textContent = (state.foodTag === 'dessert')
-      ? '바디감 1가지만 답하면 더 정확해져요'
-      : '당도·산미·바디 3가지만 답하면 더 정확해져요';
+    /* 1차 추천 화면: 두 선택지를 함께 (더 보여줄 와인이 없으면 취향 버튼만)
+       추가 추천 화면: 취향 버튼만 */
+    const both = (id === 'quick' && morePool().length > 0);
+    const moreBtn = document.getElementById('stickyMoreBtn');
+    const detBtn = document.getElementById('detailStickyBtn');
+    moreBtn.style.display = both ? 'flex' : 'none';
+    document.body.classList.toggle('sticky-two', both);
+    detBtn.classList.toggle('secondary', both);
+    const sub = document.getElementById('detailSub');
+    if(both){
+      document.getElementById('detailTitle').textContent = '원하는 와인이 없다면, 좋아하는 맛으로 골라드릴까요?';
+      sub.style.display = 'none';
+    } else {
+      document.getElementById('detailTitle').textContent = '내 취향으로 더 골라보기';
+      sub.style.display = '';
+      sub.textContent = (state.foodTag === 'dessert')
+        ? '바디감 1가지만 답하면 더 정확해져요'
+        : '당도·산미·바디 3가지만 답하면 더 정확해져요';
+    }
   }
 }
 
@@ -994,13 +1042,17 @@ const PHASE1_STEP = {food:1, foodSub:1, foodSubSub:1, type:2, quick:3};
 function updateProgress(){
   const cur = flowSteps[stepIndex];
   let label, percent, barPercent;
-  if(cur in PHASE1_STEP){
+  if(cur === 'more'){
+    label = '더 보기';
+    percent = 50;
+    barPercent = 100;
+  } else if(cur in PHASE1_STEP){
     const n = PHASE1_STEP[cur];
     label = pad2(n) + ' / 03';
     percent = (n/3) * 50;
     barPercent = (n/3) * 100;
   } else {
-    const detail = flowSteps.slice(flowSteps.indexOf('quick')+1).filter(s=> s!=='result' && s!=='fortified');
+    const detail = flowSteps.slice(flowSteps.indexOf('quick')+1).filter(s=> s!=='result' && s!=='fortified' && s!=='more');
     const m = Math.max(1, detail.length);
     const n = Math.max(1, Math.min(detail.indexOf(cur)+1, m));
     label = '취향 ' + pad2(n) + ' / ' + pad2(m);
@@ -1175,9 +1227,9 @@ function solveAssignment(pool, costFn){
    와인이 없을 때 한해 '같은 음식·같은 타입' 안에서 가장 가까운 실제 가격으로 완화한다.
    3개 가격대를 동시에 최적배정하므로, 같은 와인이 두 가격대에 중복 배정되지 않는다.
    foodTag/type 자체를 만족하는 와인이 아예 없으면 NO_MATCH로 비워둔다. ---------- */
-function findQuickMatches(){
+function findQuickMatches(excludeKeys){
   const hardFilter = w=> typeMatches(w, state.type) && (!state.foodTag || w.foodTags.includes(state.foodTag));
-  const pool = WINES.filter(hardFilter);
+  const pool = WINES.filter(hardFilter).filter(w=> !(excludeKeys && excludeKeys.has(wineKey(w))));
   const rnd = makeTieBreaker(pool);
   /* 2026-10-30: 1차 추천은 취향을 묻기 전이므로, 디저트·치즈가 아닌 음식에서는
      달콤한 주정강화 레드(포트 등)를 맨 뒤로 미룬다. 다른 와인으로 채울 수 없을 때만 나온다.
@@ -1366,6 +1418,8 @@ function showQuickResult(){
   const {wines, statuses, note, slotTiers} = findQuickMatches();
   renderWineCards(document.getElementById('quickResultList'), wines, statuses, null, slotTiers);
   markSeen(wines);
+  QUICK_SHOWN = wines.slice();
+  setMoreInFlow(false);
 
   const fbEl = document.getElementById('quickFallbackNote');
   if(note){ fbEl.textContent = note; fbEl.style.display = 'block'; }
@@ -1379,14 +1433,44 @@ function showQuickResult(){
   goTo('quick');
 }
 
+/* ---------- 2026-12-10: '3병 더 추천받기' — 1차 추천 3병을 뺀, 같은 음식·타입 와인 3병 (3만·5만·10만원대) ---------- */
+let QUICK_SHOWN = [];
+function quickHardFilter(w){ return typeMatches(w, state.type) && (!state.foodTag || w.foodTags.includes(state.foodTag)); }
+function morePool(){
+  if(!state.type) return [];
+  const shown = new Set(QUICK_SHOWN.map(wineKey));
+  return WINES.filter(w=> quickHardFilter(w) && !shown.has(wineKey(w)));
+}
+function setMoreInFlow(on){
+  flowSteps = flowSteps.filter(s=> s !== 'more');
+  if(on){ const i = flowSteps.indexOf('quick'); flowSteps.splice(i+1, 0, 'more'); }
+}
+function showMoreResult(){
+  const typeLabel = TYPE_OPTIONS.find(t=>t.id===state.type).label;
+  document.getElementById('moreChips').innerHTML =
+    '<span class="chip">'+getFoodChipLabel()+'</span><span class="chip">'+typeLabel+'</span>';
+  const {wines, statuses, slotTiers} = findQuickMatches(new Set(QUICK_SHOWN.map(wineKey)));
+  renderWineCards(document.getElementById('moreResultList'), wines, statuses, null, slotTiers);
+  markSeen(wines);
+  const total = WINES.filter(quickHardFilter).length;
+  const fbEl = document.getElementById('moreFallbackNote');
+  if(wines.length < 3){ fbEl.textContent = '이 조합은 매장에 맞는 와인이 '+total+'종이라 여기까지 보여드려요.'; fbEl.style.display = 'block'; }
+  else { fbEl.style.display = 'none'; }
+  setMoreInFlow(true);
+  goTo('more');
+}
+
 /* ---------- '더 세부적으로 추천해드릴까요?' → 디저트류는 당도/산미 건너뛰고 바디감만 ---------- */
 function goToDetailFlow(){
+  const fromMore = (flowSteps[stepIndex] === 'more');
   if(state.foodTag === 'dessert'){
     state.sweetness = null;
     state.acidity = null;
     flowSteps = ['food','type','quick','body','result'];
+    setMoreInFlow(fromMore);
     goTo('body');
   } else {
+    setMoreInFlow(fromMore);
     goTo('sweet');
   }
 }
@@ -1421,6 +1505,7 @@ function showResult(){
 function restart(){
   state.food=null; state.foodSub=null; state.foodSubSub=null; state.foodTag=null; state.type=null; state.body=null; state.acidity=null; state.sweetness=null;
   flowSteps = ['food','type','quick','sweet','acid','body','result'];
+  QUICK_SHOWN = [];
   stepIndex = 0;
   setGlass(0, NEUTRAL_WINE);
   updateProgress();
@@ -1453,17 +1538,19 @@ const TRACK_URL = 'https://script.google.com/macros/s/AKfycby7j9NYYRXzac2girLLS7
   function snap(){
     return {food:state.foodTag||'', type:state.type||'', sweet:state.sweetness||'', acid:state.acidity||'', body:state.body||''};
   }
-  var _showStep = showStep, _choose = choose, _restart = restart, _render = renderWineCards, _detail = goToDetailFlow;
+  var _showStep = showStep, _choose = choose, _restart = restart, _render = renderWineCards, _detail = goToDetailFlow, _more = showMoreResult;
   var lastStep = '';
   showStep = function(id){ var r=_showStep.apply(this, arguments); try{ if(id!==lastStep){ lastStep=id; track('step', {key:id}); } }catch(e){} return r; };
   choose = function(key, item){ try{ track('choose', Object.assign({key:key, value:item&&item.id}, snap())); }catch(e){} return _choose.apply(this, arguments); };
   goToDetailFlow = function(){ try{ track('detail_start', snap()); }catch(e){} return _detail.apply(this, arguments); };
+  showMoreResult = function(){ try{ track('more_start', snap()); }catch(e){} return _more.apply(this, arguments); };
   restart = function(){ try{ track('restart', snap()); }catch(e){} lastStep=''; return _restart.apply(this, arguments); };
   renderWineCards = function(container, wines){
     var r = _render.apply(this, arguments);
     try{
       var names = (wines||[]).map(function(w){return w.name;});
-      track('result', Object.assign({mode: (container&&container.id==='quickResultList')?'quick':'detail',
+      var cid = container && container.id;
+      track('result', Object.assign({mode: cid==='quickResultList' ? 'quick' : (cid==='moreResultList' ? 'more' : 'detail'),
         w1:names[0]||'', w2:names[1]||'', w3:names[2]||''}, snap()));
     }catch(e){}
     return r;
