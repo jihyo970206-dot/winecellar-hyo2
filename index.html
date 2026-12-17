@@ -406,7 +406,7 @@
 <div class="page">
 
   <div id="persistentHeader">
-  <div class="brand">
+  <div class="brand" role="button" tabindex="0" aria-label="처음으로" onclick="restart();window.scrollTo(0,0);" style="cursor:pointer;">
     <p class="brand-mark">와인창고</p>
     <p class="brand-eyebrow">Wine Select</p>
     <p class="brand-tag">오늘, 당신과 어울리는 와인</p>
@@ -531,7 +531,7 @@
 
 <div class="detail-sticky" id="detailSticky">
   <div class="sticky-stack">
-    <button class="detail-btn" id="stickyMoreBtn" onclick="showMoreResult()" style="display:none;"><span>이 음식과 잘 어울리는 와인 3병을 더 추천해드릴까요?</span></button>
+    <button class="detail-btn" id="stickyMoreBtn" onclick="showMoreResult()" style="display:none;"><span>더보기</span></button>
     <button class="detail-btn" id="detailStickyBtn" onclick="goToDetailFlow()"><span id="detailTitle">내 취향으로 더 골라보기</span><span class="detail-sub" id="detailSub">당도·산미·바디 3가지만 답하면 더 정확해져요</span></button>
   </div>
 </div>
@@ -655,6 +655,13 @@ const PRICE_TIERS = [
        '누락'으로 오인해 임의로 복원하지 말 것.
    ============================================================ */
 const WINES = [
+  /* 2026-12-17 추가: 테스트 와인 (서민오 부장님 추천, 가격: 매장 지정, 상품명: 본점 재고표 기준). 사진: wine_296~301 (12/17 전달본, 누끼·워터마크 제거) */
+  {name:'이자벨라 보발', importer:'케이에스와인', price:20000, priceTier:'low', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'스페인 리베라 델 후카르의 보발 품종 레드, 과실향이 풍부하고 타닌이 부드러움', image:'images/wine_300.png'},
+  {name:'아프리몬도 아파시멘토 산지오베제 루비코네', importer:'가자무역', price:22900, priceTier:'low', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'이탈리아 로마냐 산지오베제를 포도를 말려 만드는 아파시멘토 방식으로 빚은 진한 레드', image:'images/wine_299.png'},
+  {name:'지아코모 그리말디 바르베라 달바 피스틴', importer:'비노에이치', price:39900, priceTier:'low', type:'red', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'피에몬테 바르베라 달바, 붉은 과실향과 산뜻한 산미', image:'images/wine_298.png'},
+  {name:'로버트 몬다비 까베르네 소비뇽 나파 밸리', importer:'신세계엘앤비', price:99000, priceTier:'high', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'나파밸리 까베르네 소비뇽, 검은 과실과 오크 풍미의 풀바디', image:'images/wine_297.png'},
+  {name:'쉐이퍼 TD-9 23', importer:'신세계엘앤비', price:159000, priceTier:'high', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'나파밸리 쉐이퍼의 레드 블렌드, 풍성한 과실향의 풀바디', image:'images/wine_296.png'},
+  {name:'오투 말보로 쇼비뇽블랑', importer:'와인박스 코리아', price:24500, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'뉴질랜드 말보로 소비뇽 블랑, 상큼한 과실향과 산미', image:'images/wine_301.png'},
   /* 2026-12-10 추가: '3병 더 추천받기'용 보강 와인 (테이스팅 노트·가격·가격대 칸: 매장 지정, 바디·산미·당도: 노트와 같은 스타일 기존 와인 기준) */
   {name:'록 드 라베이 플로리앙 몰레 상세르 블랑', importer:'', price:59900, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','shellfish'], desc:'레몬 제스트 뉘앙스와 미네랄리티, 생연어·참치 사시미와 잘 어울림', image:'images/wine_292.png'},
   {name:'사무엘 빌로 샤블리 22', importer:'', price:95000, priceTier:'high', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'100% 스테인리스 스틸 양조, 풋사과·서양배의 산뜻함과 미네랄리티, 브리오슈 뉘앙스', image:'images/wine_282.png'},
@@ -701,7 +708,7 @@ const WINES = [
   {name:'한 피노누아', importer:'동원와인', price:37900, priceTier:'low', type:'red', body:'light', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아', image:'images/wine_137.png'},
   {name:'보글 피노누아', importer:'동원와인', price:37900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아', image:'images/wine_015.png'},
   {name:'신퀀타 꼴레지오네', importer:'금양인터내셔날', price:38900, priceTier:'low', type:'red', body:'full', acidity:'medium', sweetness:'medium', foodTags:['pork','beef'], desc:'네그로아마로·프리미티보 블렌드(풀리아 살렌토), 프렌치 오크 12개월 숙성. 검은 베리에 초콜릿·스파이스, 농밀한 과실감', image:'images/wine_016.png'},
-  {name:'발 델레 로제 아우렐리오 마렘마 20/21', importer:'비케이트레이딩', price:39900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','beef'], desc:'마렘마 지역 산지오베제 기반 블렌드', image:'images/wine_202.png'},
+  {name:'발 델레 로제 아우렐리오 마렘마 20/21', importer:'비케이트레이딩', price:39900, priceTier:'low', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb'], desc:'마렘마 지역 산지오베제 기반 블렌드', image:'images/wine_202.png'},
   {name:'인 쉽스 클로딩 피노누아', importer:'비니더스코리아', price:42900, priceTier:'mid', type:'red', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'피노누아', image:'images/wine_257.png'},
   {name:'카사 로호 마초맨', importer:'금양인터내셔날', price:43900, priceTier:'mid', type:'red', body:'full', acidity:'medium', sweetness:'dry', foodTags:['pork','beef'], desc:'모나스트렐 기반, 스페인 풀바디', image:'images/wine_115.png'},
   {name:'루이 자도 부르고뉴 피노누아', importer:'신세계엘앤비', price:49900, priceTier:'mid', type:'red', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['pork','redfish','fried'], desc:'부르고뉴 피노누아', image:'images/wine_012.png'},
@@ -780,7 +787,7 @@ const WINES = [
   {name:'자카니니 트랄체토 피노그리지오', importer:'지에프비노', price:39500, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'피노그리지오', image:'images/wine_194.png'},
   {name:'조이아 오가닉 샤르도네 스파클링', importer:'에노테카', price:22500, priceTier:'low', type:'non_alcohol', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'논알콜 스파클링, 유기농 샤르도네', image:'images/wine_004.png'},
   {name:'자카니니 트랄체토 디 알콜 비앙코', importer:'지에프비노', price:27900, priceTier:'low', type:'non_alcohol', body:'light', acidity:'medium', sweetness:'medium', foodTags:['pork','lamb','redfish','whitefish','shellfish','fried','cheese_salty'], desc:'논알콜 화이트', image:'images/wine_204.png'},
-  {name:'위스퍼링 엔젤', importer:'엠에이치', price:26500, priceTier:'low', type:'rose', body:'light', acidity:'high', sweetness:'dry', foodTags:['pork','beef','lamb','whitefish','shellfish','fried','spicy','cheese_salty'], desc:'프로방스 대표 드라이 로제', image:'images/wine_203.png'},
+  {name:'위스퍼링 엔젤', importer:'엠에이치', price:28900, priceTier:'low', type:'rose', body:'light', acidity:'high', sweetness:'dry', foodTags:['pork','beef','lamb','redfish','whitefish','shellfish','fried','spicy','cheese_salty'], desc:'프로방스 대표 드라이 로제', image:'images/wine_203.png'},
   {name:'그린베이 소비뇽 블랑 스파클링', importer:'와인박스 코리아', price:24500, priceTier:'low', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','cheese_salty'], desc:'소비뇽 블랑 스파클링', image:'images/wine_049.png'},
   {name:'발디비에소 샤도네이', importer:'이지와인', price:15000, priceTier:'low', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish','cheese_salty'], desc:'샤르도네', image:'images/wine_233.png'},
   {name:'노스트로스 리제르바 샤도네이', importer:'프라임', price:15000, priceTier:'low', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish','cheese_salty'], desc:'샤르도네', image:'images/wine_079.png'},
@@ -819,7 +826,7 @@ const WINES = [
   {name:'서던 오션 말보로 소비뇽블랑', importer:'케이에스와인', price:28900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'뉴질랜드 말버러 소비뇽 블랑', image:'images/wine_191.png'},
   {name:'마운트 릴리 쇼비뇽블랑', importer:'문도비노', price:29500, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_145.png'},
   {name:'조지미쉘 쇼비뇽블랑', importer:'와인투유', price:29900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'소비뇽 블랑', image:'images/wine_057.png'},
-  {name:'티라키 쇼비뇽 블랑', importer:'와인투유', price:29900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','spicy'], desc:'소비뇽 블랑', image:'images/wine_060.png'},
+  {name:'티라키 쇼비뇽 블랑', importer:'와인투유', price:29900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish','spicy'], desc:'소비뇽 블랑', image:'images/wine_060.png'},
   {name:'바벤코프 꼬또 부르기뇽 블랑', importer:'비노에이치', price:29900, priceTier:'low', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'부르고뉴 샤르도네 기반 화이트', image:'images/wine_071.png'},
   {name:'맥 매니스 비오니에', importer:'와인투유', price:29900, priceTier:'low', type:'white', body:'medium', acidity:'low', sweetness:'dry', foodTags:['lamb','whitefish','shellfish'], desc:'비오니에', image:'images/wine_119.png'},
   {name:'킴 크로포드 말보로 쇼블', importer:'롯데칠성음료', price:29900, priceTier:'low', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'말보로 소비뇽 블랑', image:'images/wine_186.png'},
@@ -844,7 +851,7 @@ const WINES = [
   {name:'루이자도 부르고뉴 샤도네이', importer:'신세계엘앤비', price:48900, priceTier:'mid', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'부르고뉴 샤르도네', image:'images/wine_169.png'},
   {name:'토그네티 샤도네이', importer:'와인투유', price:49000, priceTier:'mid', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['beef','spicy','cheese_salty'], desc:'샤르도네', image:'images/wine_248.png'},
   {name:'도멘 뒤 샤도네이 샤블리', importer:'타이거인터내셔날', price:53000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','cheese_salty'], desc:'샤블리', image:'images/wine_135.png'},
-  {name:'롬바우어 쇼비뇽 블랑', importer:'와인투유', price:54500, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','spicy'], desc:'소비뇽 블랑', image:'images/wine_058.png'},
+  {name:'롬바우어 쇼비뇽 블랑', importer:'와인투유', price:54500, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['redfish','whitefish','shellfish','spicy'], desc:'소비뇽 블랑', image:'images/wine_058.png'},
   {name:'클라우디베이 샤도네이', importer:'엠에이치', price:55000, priceTier:'mid', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['whitefish','shellfish','spicy'], desc:'샤르도네, 클라우디베이', image:'images/wine_002.png'},
   {name:'루이자도 샤블리', importer:'신세계엘앤비', price:55000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish','spicy'], desc:'샤블리', image:'images/wine_109.png'},
   {name:'가르니에르 앤 피스 샤블리', importer:'비노에이치', price:56000, priceTier:'mid', type:'white', body:'light', acidity:'high', sweetness:'dry', foodTags:['whitefish','shellfish'], desc:'샤블리', image:'images/wine_217.png'},
@@ -853,7 +860,7 @@ const WINES = [
   {name:'롬바우어 카네로스 샤도네이 23', importer:'와인투유', price:89000, priceTier:'mid', type:'white', body:'full', acidity:'medium', sweetness:'dry', foodTags:['beef','whitefish','shellfish','fried'], desc:'카네로스 샤르도네이, 진한 오크 풍미의 풀바디', image:'images/wine_184.png'},
   {name:'고뜨홍 샤블리 쁘리미에 끄루 보꾸팡', importer:'루뱅쿱', price:89000, priceTier:'mid', type:'white', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','whitefish','shellfish'], desc:'샤블리 프리미에 크뤼', image:'images/wine_090.png'},
   {name:'올리비에 르플레브 부르고뉴 레 세티 21', importer:'빈티지-불곤', price:95000, priceTier:'high', type:'white', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['redfish','whitefish','shellfish'], desc:'부르고뉴 샤르도네', image:'images/wine_052.png'},
-  {name:'파니엔테 나파밸리 샤도네이 23', importer:'나라셀라', price:179000, priceTier:'high', type:'white', body:'full', acidity:'medium', sweetness:'dry', foodTags:['lamb','whitefish','shellfish'], desc:'나파밸리 샤르도네, 진한 오크 풍미의 풀바디', image:'images/wine_176.png'},
+  {name:'파니엔테 나파밸리 샤도네이 23', importer:'나라셀라', price:179000, priceTier:'high', type:'white', body:'full', acidity:'medium', sweetness:'dry', foodTags:['lamb','shellfish'], desc:'나파밸리 샤르도네, 진한 오크 풍미의 풀바디', image:'images/wine_176.png'},
   {name:'미션 리슬링', importer:'유와인', price:22500, priceTier:'low', type:'white', body:'light', acidity:'medium', sweetness:'dry', foodTags:['whitefish','spicy'], desc:'리슬링', image:'images/wine_089.png'},
   {name:'솔라라 로제', importer:'비니더스코리아', price:18500, priceTier:'low', type:'rose', body:'light', acidity:'medium', sweetness:'dry', foodTags:['pork','beef','lamb','shellfish','fried','cheese_salty'], desc:'드라이 로제, 산뜻한 여름 와인', image:'images/wine_100.png'},
   {name:'펜리 에코 스파클링 피노누아', importer:'비케이트레이딩', price:20000, priceTier:'low', type:'sparkling', body:'medium', acidity:'medium', sweetness:'dry', foodTags:['beef','redfish','fried'], desc:'호주 쿠나와라 피노누아 100% 스파클링 레드. 오크 뉘앙스에 낮은 타닌, 붉은 육류·바비큐·연어와 잘 어울림', image:'images/wine_085.png'},
@@ -892,7 +899,7 @@ const WINES = [
   {name:'로랑페리에 라 뀌베', importer:'동원와인', price:85000, priceTier:'mid', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['lamb','shellfish','spicy','fried','cheese_salty','cheese_mild'], desc:'로랑페리에 라 뀌베 브뤼', image:'images/wine_192.png'},
   {name:'페리에 주에 그랑 브뤼', importer:'페르노리카', price:89000, priceTier:'mid', type:'sparkling', body:'light', acidity:'high', sweetness:'dry', foodTags:['spicy','fried','cheese_salty'], desc:'페리에주에 그랑브뤼', image:'images/wine_127.png'},
   {name:'쟈크 꼬팡 샴페인 트레디숑 브룻', importer:'루뱅쿱', price:89000, priceTier:'mid', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['shellfish','fried','cheese_salty'], desc:'샴페인 브뤼', image:'images/wine_031.png'},
-  {name:'루이나르 블랑 드 블랑', importer:'엠에이치', price:127000, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','fried','cheese_salty'], desc:'루이나르 블랑드블랑, 프레스티지 샴페인', image:'images/wine_087.png'},
+  {name:'루이나르 블랑 드 블랑', importer:'엠에이치', price:127000, priceTier:'high', type:'sparkling', body:'medium', acidity:'high', sweetness:'dry', foodTags:['pork','redfish','whitefish','shellfish','fried','cheese_salty'], desc:'루이나르 블랑드블랑, 프레스티지 샴페인', image:'images/wine_087.png'},
   {name:'돔 페리뇽 17 [알병]', importer:'엠에이치', price:329000, priceTier:'high', type:'sparkling', body:'full', acidity:'high', sweetness:'dry', foodTags:['beef','whitefish','shellfish','fried','cheese_salty','cheese_mild'], desc:'돔페리뇽 빈티지, 프레스티지 샴페인', image:'images/wine_209.png'},
   {name:'화이트 피크 리슬링', importer:'와이너리', price:19900, priceTier:'low', type:'white', body:'medium', acidity:'medium', sweetness:'medium', foodTags:['spicy','dessert','cheese_mild'], desc:'독일 리슬링(10.5%). 청사과·레몬 제스트에 복숭아·꿀 향, 너무 드라이하지도 달지도 않은 균형 잡힌 상큼한 산미, 매운 음식과도 잘 어울림', image:'images/wine_255.png'},
   {name:'로랑 트루페르 무스까(무알콜)', importer:'까브드뱅', price:15900, priceTier:'low', type:'non_alcohol', body:'light', acidity:'low', sweetness:'sweet', foodTags:['dessert','cheese_mild'], desc:'논알콜 스위트 스파클링', image:'images/wine_223.png'},
@@ -1227,7 +1234,44 @@ function solveAssignment(pool, costFn){
    와인이 없을 때 한해 '같은 음식·같은 타입' 안에서 가장 가까운 실제 가격으로 완화한다.
    3개 가격대를 동시에 최적배정하므로, 같은 와인이 두 가격대에 중복 배정되지 않는다.
    foodTag/type 자체를 만족하는 와인이 아예 없으면 NO_MATCH로 비워둔다. ---------- */
+/* ---------- 2026-12-17: 테스트 와인 상단 고정 (한 달 판매 테스트, 서민오 부장님 추천)
+   - 육류(돼지·소·양) + 레드, 해산물(붉은살·흰살·갑각/조개) + 화이트를 고르면
+     1차 3병 = first, '더보기' 3병 = second (부족하면 일반 추천으로 채움)
+   - 위스퍼링 엔젤(로제)·루이나르 블랑 드 블랑(스파클링)도 화이트 화면에 함께 고정
+   - 취향(당도·산미·바디) 추천에는 적용하지 않음 ---------- */
+const PINNED_TEST = {
+  red:   {foods:['pork','beef','lamb'],
+          first:['이자벨라 보발','발 델레 로제 아우렐리오 마렘마 20/21','로버트 몬다비 까베르네 소비뇽 나파 밸리'],
+          second:['아프리몬도 아파시멘토 산지오베제 루비코네','지아코모 그리말디 바르베라 달바 피스틴','쉐이퍼 TD-9 23']},
+  white: {foods:['redfish','whitefish','shellfish'],
+          first:['오투 말보로 쇼비뇽블랑','롬바우어 쇼비뇽 블랑','루이나르 블랑 드 블랑'],
+          second:['티라키 쇼비뇽 블랑','위스퍼링 엔젤']}
+};
+function pinnedTest(){
+  const c = PINNED_TEST[state.type];
+  if(!c || !c.foods.includes(state.foodTag)) return null;
+  const find = n=> WINES.find(w=> w.name === n);
+  return {first: c.first.map(find).filter(Boolean), second: c.second.map(find).filter(Boolean)};
+}
 function findQuickMatches(excludeKeys){
+  const pin = pinnedTest();
+  if(!pin) return findQuickMatchesBase(excludeKeys);
+  const ex = excludeKeys || new Set();
+  const picked = (excludeKeys ? pin.first.concat(pin.second) : pin.first).filter(w=> !ex.has(wineKey(w))).slice(0,3);
+  const wines = picked.slice(), statuses = picked.map(()=> 'EXACT_PRICE_MATCH'), slotTiers = picked.map(w=> w.priceTier);
+  if(wines.length < 3){
+    const ex2 = new Set(ex); wines.forEach(w=> ex2.add(wineKey(w)));
+    const base = findQuickMatchesBase(ex2);
+    const order = base.wines.map((w,i)=>i).sort((a,b)=>{
+      const sa = (base.statuses[a]==='EXACT_PRICE_MATCH' && !slotTiers.includes(base.slotTiers[a])) ? 0 : 1;
+      const sb = (base.statuses[b]==='EXACT_PRICE_MATCH' && !slotTiers.includes(base.slotTiers[b])) ? 0 : 1;
+      return sa - sb;
+    });
+    for(const i of order){ if(wines.length >= 3) break; wines.push(base.wines[i]); statuses.push(base.statuses[i]); slotTiers.push(base.slotTiers[i]); }
+  }
+  return {wines, statuses, note:'', slotTiers};
+}
+function findQuickMatchesBase(excludeKeys){
   const hardFilter = w=> typeMatches(w, state.type) && (!state.foodTag || w.foodTags.includes(state.foodTag));
   const pool = WINES.filter(hardFilter).filter(w=> !(excludeKeys && excludeKeys.has(wineKey(w))));
   const rnd = makeTieBreaker(pool);
